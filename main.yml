@@ -1,0 +1,58 @@
+# main.yml
+
+name: PsychoQuote Publisher Scheduler
+
+on:
+  # 1. 定时触发 (Cron Job)
+  schedule:
+    # 每天定时运行 4 次。
+    # Cron 表达式使用 UTC 时间，我们需要将北京时间 (UTC+8) 转换为 UTC 时间。
+    # 假设发布时间为北京时间 (BJT):
+    #   10:00 (BJT) -> 02:00 (UTC)
+    #   14:00 (BJT) -> 06:00 (UTC)
+    #   18:00 (BJT) -> 10:00 (UTC)
+    #   22:00 (BJT) -> 14:00 (UTC)
+    - cron: '0 2,6,10,14 * * *' 
+
+  # 2. 手动触发 (方便调试)
+  workflow_dispatch: 
+
+jobs:
+  publish_quote:
+    # 运行环境：使用最新的 Ubuntu 系统
+    runs-on: ubuntu-latest
+    
+    steps:
+      # Step 1: 检查代码
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        
+      # Step 2: 设置 Python 环境
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x' # 使用最新的 Python 3 版本
+          
+      # Step 3: 安装依赖库
+      - name: Install dependencies
+        run: |
+          # 进入您的项目根目录
+          cd PsychoQuote_Publisher
+          # 安装 requests 和 Pillow
+          pip install requests Pillow 
+          
+      # Step 4: 运行主程序
+      - name: Run the publishing script
+        # ⚠️ 注意：这里必须使用正确的路径来运行 main.py
+        run: |
+          cd PsychoQuote_Publisher
+          python main.py
+          
+      # Step 5: (可选，但推荐) 提交生成的图片
+      # 由于 main.py 会在 assets 文件夹中生成 temp_image.png，我们需要提交它
+      - name: Commit generated image (for logging/review)
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: 'Auto-generated image from scheduled job'
+          file_pattern: 'PsychoQuote_Publisher/assets/temp_image.png'
+          # 不需要提交到 GitHub Actions 的 secrets 中，只需要提交文件
